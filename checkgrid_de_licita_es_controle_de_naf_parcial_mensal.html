@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkgrid de Licitações — Controle de NAF Parcial Mensal</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .grid-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .grid-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .grid-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .grid-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .naf-check {
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .naf-check:active {
+      transform: scale(0.92);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6 py-5 space-y-5">
+    <!-- Cabeçalho -->
+    <header class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-900 text-white shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+          </span>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            Controle de Licitações — NAF Parcial Mensal
+          </h1>
+        </div>
+        <p class="mt-1 text-sm text-slate-500">
+          Checkgrid para emissão mensal de NAF, número da NAF Global por exercício, vigência e arquivo automático de finalizados e rescindidos.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+        <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 shadow-sm">
+          <label for="yearSelect" class="text-xs font-medium text-slate-500">Exercício</label>
+          <select id="yearSelect" class="text-sm font-semibold text-slate-800 bg-transparent focus:outline-none cursor-pointer">
+            <option value="2024">2024</option>
+            <option value="2025">2025</option>
+            <option value="2026" selected>2026</option>
+            <option value="2027">2027</option>
+            <option value="2028">2028</option>
+          </select>
+        </div>
+
+        <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          CSV
+        </button>
+
+        <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+          </svg>
+          JSON
+        </button>
+
+        <label for="importJsonInput" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Importar
+          <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+        </label>
+
+        <button id="addContractBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Novo Contrato
+        </button>
+      </div>
+    </header>
+
+    <!-- Cards de Resumo -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Indicadores">
+      <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Contratos Ativos</p>
+        <p id="kpiTotal" class="mt-1.5 text-2xl font-bold text-slate-900">0</p>
+        <p id="kpiRenovacoes" class="mt-1 text-xs text-slate-500">0 renovações registradas</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+        <p class="text-xs font-medium text-amber-600 uppercase tracking-wide">Finalizam em ≤ 60 dias</p>
+        <p id="kpiExpiring" class="mt-1.5 text-2xl font-bold text-amber-600">0</p>
+        <p class="mt-1 text-xs text-slate-500">Requerem atenção ou aditivo</p>
+      </div>
+
+      <button id="kpiExpiredCard" type="button" class="text-left bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:border-rose-300 hover:bg-rose-50/30 transition focus:outline-none focus:ring-2 focus:ring-rose-500/20">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-medium text-rose-600 uppercase tracking-wide">Arquivo (Finalizados)</p>
+          <span class="text-[11px] font-medium text-rose-500">Abrir →</span>
+        </div>
+        <p id="kpiExpired" class="mt-1.5 text-2xl font-bold text-rose-600">0</p>
+        <p id="kpiArchiveBreakdown" class="mt-1 text-xs text-slate-500">Finalizados e rescindidos</p>
+      </button>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <p id="kpiNafLabel" class="text-xs font-medium text-emerald-700 uppercase tracking-wide">NAFs Emitidas (2026)</p>
+          <span id="kpiNafPercent" class="text-xs font-semibold text-emerald-700">0%</span>
+        </div>
+        <p id="kpiNafCount" class="mt-1.5 text-2xl font-bold text-slate-900">0 / 0</p>
+        <div class="mt-2 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+          <div id="kpiNafBar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Abas Ativos / Arquivo + Barra de Busca e Filtros -->
+    <section class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-b border-slate-100 pb-3">
+        <div class="inline-flex items-center p-1 bg-slate-100 rounded-xl self-start" role="tablist" aria-label="Visualização de contratos">
+          <button id="tabActiveBtn" type="button" role="tab" aria-selected="true" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-white text-slate-900 shadow-sm transition">
+            <span>Ativos</span>
+            <span id="activeTabCount" class="inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-900 text-white">0</span>
+          </button>
+          <button id="tabArchiveBtn" type="button" role="tab" aria-selected="false" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+            </svg>
+            <span>Arquivo</span>
+            <span id="archiveTabCount" class="inline-flex items-center justify-center px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700">0</span>
+          </button>
+        </div>
+
+        <div id="historyYearBanner" class="hidden items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-xs font-medium text-indigo-800">
+          <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="historyYearText">Visualizando histórico salvo.</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
+        <div class="relative flex-1 max-w-md">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+          <input id="searchInput" type="search" placeholder="Buscar por nome do contrato ou nº da NAF Global..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:bg-white transition" />
+        </div>
+
+        <div class="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+          <select id="statusFilter" aria-label="Filtrar por situação" class="text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900/15">
+            <option value="all">Todas as situações</option>
+            <option value="active">Vigentes (&gt; 60 dias)</option>
+            <option value="warning">Atenção (≤ 60 dias)</option>
+            <option value="pending_month">NAF pendente no mês atual</option>
+          </select>
+
+          <select id="archiveFilter" aria-label="Filtrar arquivo" class="hidden text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900/15">
+            <option value="all">Todos no arquivo</option>
+            <option value="finalized">Somente Finalizados</option>
+            <option value="rescinded">Somente Rescindidos</option>
+          </select>
+
+          <select id="sortSelect" aria-label="Ordenar contratos" class="text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900/15">
+            <option value="days_asc">Ordenar: Menor tempo p/ fim</option>
+            <option value="name_asc">Ordenar: Nome (A–Z)</option>
+            <option value="naf_asc">Ordenar: Nº NAF Global</option>
+            <option value="renewals_desc">Ordenar: Mais renovações</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Aviso da Aba Arquivo -->
+    <div id="archiveNotice" class="hidden items-center justify-between gap-3 px-4 py-3 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900">
+      <div class="flex items-center gap-2.5">
+        <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+        </svg>
+        <span>
+          <strong>Arquivo de Contratos Finalizados e Rescindidos:</strong> contratos com vigência encerrada (<strong>Finalizados</strong>) ou encerrados antecipadamente (<strong>Rescindidos</strong>) ficam arquivados aqui com todo o histórico preservado.
+        </span>
+      </div>
+    </div>
+
+    <!-- Checkgrid Principal -->
+    <section class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+        <div class="flex items-center gap-2">
+          <h2 id="gridHeading" class="text-sm font-semibold text-slate-800">Checkgrid de Emissão Mensal de NAF — Ativos</h2>
+          <span id="visibleCountBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-200/80 text-slate-700">0 itens</span>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-slate-500">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-flex items-center justify-center text-white text-[10px]">✓</span>
+            NAF emitida
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded border border-slate-300 bg-white inline-block"></span>
+            Pendente
+          </span>
+          <span class="hidden sm:inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 inline-block"></span>
+            Mês atual
+          </span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto grid-scroll">
+        <table class="w-full text-left border-collapse min-w-[980px]">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <th class="py-2.5 pl-3.5 pr-2 min-w-[180px]">Nome</th>
+              <th class="py-2.5 px-2 whitespace-nowrap">Nº NAF Global</th>
+              <th class="py-2.5 px-2 whitespace-nowrap">Tempo p/ Fim</th>
+              <th class="py-2.5 px-2 text-center whitespace-nowrap">Renov.</th>
+              <th id="monthHeadRow" colspan="12" class="p-0"></th>
+              <th class="py-2.5 px-2 text-center whitespace-nowrap">Total</th>
+              <th class="py-2.5 pl-1 pr-3 text-right whitespace-nowrap">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="gridBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          <tfoot id="gridFoot" class="border-t-2 border-slate-200 bg-slate-50/90 text-xs font-semibold text-slate-700"></tfoot>
+        </table>
+      </div>
+
+      <div id="emptyState" class="hidden py-12 px-4 text-center">
+        <p id="emptyStateTitle" class="text-sm font-medium text-slate-700">Nenhum contrato encontrado com os filtros atuais.</p>
+        <p id="emptyStateDesc" class="mt-1 text-xs text-slate-500">Ajuste a busca ou cadastre um novo contrato para começar o controle mensal de NAF.</p>
+      </div>
+    </section>
+
+    <footer class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-400 px-1">
+      <p>Todos os exercícios (incluindo anos anteriores) ficam salvos automaticamente no navegador. Use JSON para backup completo de todos os anos.</p>
+      <button id="resetSamplesBtn" type="button" class="text-slate-500 hover:text-slate-800 underline underline-offset-2 self-start sm:self-auto transition">
+        Restaurar dados de exemplo
+      </button>
+    </footer>
+  </div>
+
+  <!-- Modal Cadastro / Edição -->
+  <div id="contractModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-900">Novo Contrato</h3>
+        <button id="closeModalBtn" type="button" aria-label="Fechar modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="contractForm" class="p-5 space-y-4">
+        <input id="contractId" type="hidden" />
+
+        <div>
+          <label for="fieldNome" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">Nome do Contrato / Licitação *</label>
+          <input id="fieldNome" type="text" required placeholder="Ex.: Serviços de Limpeza e Conservação — PE 07/2026" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="fieldNafGlobal" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">Nº da NAF Global (<span id="modalYearLabel">2026</span>) *</label>
+            <input id="fieldNafGlobal" type="text" required placeholder="Ex.: NAF-2026/0041" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900" />
+          </div>
+
+          <div>
+            <label for="fieldRenovacoes" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">Quantas vezes foi renovado *</label>
+            <input id="fieldRenovacoes" type="number" min="0" max="50" step="1" required value="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="fieldDataInicio" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">Início do Contrato *</label>
+            <input id="fieldDataInicio" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900" />
+          </div>
+
+          <div>
+            <label for="fieldDataFim" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">Fim do Contrato *</label>
+            <input id="fieldDataFim" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900" />
+          </div>
+        </div>
+        <p id="dateValidationMsg" class="hidden -mt-2 text-xs font-medium text-rose-600">A data de fim deve ser igual ou posterior à data de início do contrato.</p>
+        <p class="-mt-2 text-xs text-slate-500">Contratos com data de fim anterior a hoje são marcados como Finalizados e movidos automaticamente para o Arquivo.</p>
+
+        <div>
+          <label for="fieldObs" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">Observações (opcional)</label>
+          <input id="fieldObs" type="text" placeholder="Ex.: Fornecedor, nº do processo ou observação da NAF" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/20 focus:border-slate-900" />
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button id="cancelModalBtn" type="button" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition">
+            Salvar Contrato
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Rescindir Contrato -->
+  <div id="rescindModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4" role="dialog" aria-modal="true" aria-labelledby="rescindModalTitle">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="rescindModalTitle" class="text-base font-bold text-slate-900">Rescindir contrato</h3>
+        <button id="closeRescindBtn" type="button" aria-label="Fechar modal de rescisão" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="rescindForm" class="p-5 space-y-4">
+        <p id="rescindModalText" class="text-sm text-slate-600"></p>
+        <div>
+          <label for="fieldDataRescisao" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">Data da Rescisão *</label>
+          <input id="fieldDataRescisao" type="date" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600" />
+        </div>
+        <div>
+          <label for="fieldMotivoRescisao" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">Motivo da Rescisão (opcional)</label>
+          <input id="fieldMotivoRescisao" type="text" placeholder="Ex.: Distrato amigável, encerramento antecipado, inexecução..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600" />
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button id="cancelRescindBtn" type="button" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition">
+            Confirmar Rescisão
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmação de Exclusão -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-5 space-y-4">
+      <div>
+        <h3 id="deleteModalTitle" class="text-base font-bold text-slate-900">Remover contrato?</h3>
+        <p id="deleteModalText" class="mt-1.5 text-sm text-slate-600"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelDeleteBtn" type="button" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+          Cancelar
+        </button>
+        <button id="confirmDeleteBtn" type="button" class="px-3.5 py-2 text-sm font-semibold text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition">
+          Remover
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div id="toastInner" class="bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg"></div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'checkgrid_licitacao_naf_v2';
+      const LEGACY_STORAGE_KEY = 'checkgrid_licitacao_naf_v1';
+      const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+      function toIsoDate(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseIsoDate(iso) {
+        if (!iso || typeof iso !== 'string') return null;
+        const parts = iso.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function formatBrDate(iso) {
+        const d = parseIsoDate(iso);
+        if (!d) return '—';
+        return d.toLocaleDateString('pt-BR');
+      }
+
+      function getDaysRemaining(iso) {
+        const end = parseIsoDate(iso);
+        if (!end) return 0;
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const diffMs = end.getTime() - today.getTime();
+        return Math.round(diffMs / 86400000);
+      }
+
+      function isArchived(contract) {
+        return Boolean(contract.rescindido) || getDaysRemaining(contract.dataFim) < 0;
+      }
+
+      function getNafGlobalForYear(contract, yearStr) {
+        if (contract.nafGlobalPorAno && typeof contract.nafGlobalPorAno === 'object' && contract.nafGlobalPorAno[yearStr]) {
+          return contract.nafGlobalPorAno[yearStr];
+        }
+        return contract.nafGlobal || contract.codigoMemory || '—';
+      }
+
+      function subtractOneYearIso(iso) {
+        const d = parseIsoDate(iso) || new Date();
+        const prev = new Date(d.getFullYear() - 1, d.getMonth(), d.getDate());
+        return toIsoDate(prev);
+      }
+
+      function normalizeContract(item, idx = 0) {
+        const fallbackNaf = String(item.nafGlobal || item.codigoMemory || '').trim();
+        const nafGlobalPorAno =
+          item.nafGlobalPorAno && typeof item.nafGlobalPorAno === 'object'
+            ? { ...item.nafGlobalPorAno }
+            : {};
+        if (fallbackNaf && Object.keys(nafGlobalPorAno).length === 0) {
+          nafGlobalPorAno[String(new Date().getFullYear())] = fallbackNaf;
+        }
+        const dataFim = item.dataFim || toIsoDate(new Date());
+        const dataInicio = item.dataInicio || subtractOneYearIso(dataFim);
+        return {
+          id: item.id || `ctr-${Date.now()}-${idx}`,
+          nome: String(item.nome || '').trim(),
+          nafGlobal: fallbackNaf,
+          nafGlobalPorAno,
+          dataInicio,
+          dataFim,
+          renovacoes: Math.max(0, parseInt(item.renovacoes, 10) || 0),
+          obs: typeof item.obs === 'string' ? item.obs.trim() : '',
+          rescindido: Boolean(item.rescindido),
+          dataRescisao: typeof item.dataRescisao === 'string' ? item.dataRescisao : '',
+          motivoRescisao: typeof item.motivoRescisao === 'string' ? item.motivoRescisao.trim() : '',
+          nafs: item.nafs && typeof item.nafs === 'object' ? item.nafs : {}
+        };
+      }
+
+      function createDefaultSamples() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const prevY = y - 1;
+        const addDaysIso = (days) => {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+          return toIsoDate(d);
+        };
+        const currentMonthIdx = now.getMonth();
+        const makeChecks = (count) => MONTHS.map((_, idx) => idx < count);
+        const allTwelve = MONTHS.map(() => true);
+
+        return [
+          {
+            id: 'ctr-1',
+            nome: 'Serviços de Limpeza e Conservação',
+            nafGlobal: `NAF-${y}/0041`,
+            nafGlobalPorAno: {
+              [String(prevY)]: `NAF-${prevY}/0038`,
+              [String(y)]: `NAF-${y}/0041`
+            },
+            dataInicio: addDaysIso(-485),
+            dataFim: addDaysIso(245),
+            renovacoes: 1,
+            obs: 'Dedicação exclusiva de mão de obra',
+            rescindido: false,
+            dataRescisao: '',
+            motivoRescisao: '',
+            nafs: {
+              [String(prevY)]: [...allTwelve],
+              [String(y)]: makeChecks(Math.min(currentMonthIdx + 1, 12))
+            }
+          },
+          {
+            id: 'ctr-2',
+            nome: 'Fornecimento de Combustível (Frota Oficial)',
+            nafGlobal: `NAF-${y}/0198`,
+            nafGlobalPorAno: {
+              [String(prevY)]: `NAF-${prevY}/0174`,
+              [String(y)]: `NAF-${y}/0198`
+            },
+            dataInicio: addDaysIso(-688),
+            dataFim: addDaysIso(42),
+            renovacoes: 2,
+            obs: 'Avaliar prorrogação ou novo certame',
+            rescindido: false,
+            dataRescisao: '',
+            motivoRescisao: '',
+            nafs: {
+              [String(prevY)]: [...allTwelve],
+              [String(y)]: makeChecks(Math.max(currentMonthIdx, 1))
+            }
+          },
+          {
+            id: 'ctr-3',
+            nome: 'Link de Internet Dedicado e Telefonia',
+            nafGlobal: `NAF-${y}/0087`,
+            nafGlobalPorAno: {
+              [String(prevY)]: `NAF-${prevY}/0079`,
+              [String(y)]: `NAF-${y}/0087`
+            },
+            dataInicio: addDaysIso(-1079),
+            dataFim: addDaysIso(16),
+            renovacoes: 3,
+            obs: 'Urgente: prazo final para aditivo',
+            rescindido: false,
+            dataRescisao: '',
+            motivoRescisao: '',
+            nafs: {
+              [String(prevY)]: [...allTwelve],
+              [String(y)]: makeChecks(Math.max(currentMonthIdx, 1))
+            }
+          },
+          {
+            id: 'ctr-4',
+            nome: 'Manutenção Preventiva de Ar-Condicionado',
+            nafGlobal: `NAF-${y}/0115`,
+            nafGlobalPorAno: {
+              [String(y)]: `NAF-${y}/0115`
+            },
+            dataInicio: addDaysIso(-55),
+            dataFim: addDaysIso(310),
+            renovacoes: 0,
+            obs: 'Contrato inicial — Lei 14.133/2021',
+            rescindido: false,
+            dataRescisao: '',
+            motivoRescisao: '',
+            nafs: {
+              [String(y)]: makeChecks(Math.min(currentMonthIdx + 1, 12))
+            }
+          },
+          {
+            id: 'ctr-5',
+            nome: 'Locação de Impressoras e Outsourcing',
+            nafGlobal: `NAF-${y}/0302`,
+            nafGlobalPorAno: {
+              [String(prevY)]: `NAF-${prevY}/0291`,
+              [String(y)]: `NAF-${y}/0302`
+            },
+            dataInicio: addDaysIso(-1472),
+            dataFim: addDaysIso(-12),
+            renovacoes: 4,
+            obs: 'Encerrado — arquivado automaticamente',
+            rescindido: false,
+            dataRescisao: '',
+            motivoRescisao: '',
+            nafs: {
+              [String(prevY)]: [...allTwelve],
+              [String(y)]: makeChecks(Math.max(currentMonthIdx - 1, 1))
+            }
+          }
+        ];
+      }
+
+      function formatContractStatus(contract) {
+        if (contract.rescindido) {
+          return {
+            label: 'Rescindido',
+            status: 'rescinded',
+            badgeClass: 'bg-amber-50 text-amber-800 border-amber-300'
+          };
+        }
+        const days = getDaysRemaining(contract.dataFim);
+        if (days < 0) {
+          const abs = Math.abs(days);
+          return {
+            label: abs === 1 ? 'Finalizado há 1 dia' : `Finalizado há ${abs} dias`,
+            status: 'finalized',
+            badgeClass: 'bg-slate-100 text-slate-700 border-slate-300'
+          };
+        }
+        if (days === 0) {
+          return {
+            label: 'Finaliza hoje',
+            status: 'warning',
+            badgeClass: 'bg-rose-50 text-rose-700 border-rose-200'
+          };
+        }
+        let text = '';
+        if (days >= 365) {
+          const years = Math.floor(days / 365);
+          const remMonths = Math.floor((days % 365) / 30);
+          text = remMonths > 0 ? `${years}a ${remMonths}m (${days}d)` : `${years}a (${days}d)`;
+        } else if (days >= 60) {
+          const months = Math.floor(days / 30);
+          const remDays = days % 30;
+          text = remDays > 0 ? `${months}m ${remDays}d` : `${months} meses`;
+        } else {
+          text = days === 1 ? '1 dia restante' : `${days} dias restantes`;
+        }
+
+        if (days <= 30) {
+          return {
+            label: text,
+            status: 'warning',
+            badgeClass: 'bg-rose-50 text-rose-700 border-rose-200'
+          };
+        }
+        if (days <= 60) {
+          return {
+            label: text,
+            status: 'warning',
+            badgeClass: 'bg-amber-50 text-amber-800 border-amber-200'
+          };
+        }
+        return {
+          label: text,
+          status: 'active',
+          badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200'
+        };
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function loadState() {
+        try {
+          const rawV2 = localStorage.getItem(STORAGE_KEY);
+          if (rawV2) {
+            const parsed = JSON.parse(rawV2);
+            if (Array.isArray(parsed)) return parsed.map(normalizeContract);
+          }
+          const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (rawV1) {
+            const parsedV1 = JSON.parse(rawV1);
+            if (Array.isArray(parsedV1)) {
+              const migrated = parsedV1.map(normalizeContract);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+              return migrated;
+            }
+          }
+        } catch (err) {
+          // Storage indisponível; mantém em memória
+        }
+        return createDefaultSamples();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.contracts));
+        } catch (err) {
+          // Ignora erro de quota/acesso ao localStorage
+        }
+      }
+
+      function ensureYearChecks(contract, yearStr) {
+        if (!contract.nafs || typeof contract.nafs !== 'object') {
+          contract.nafs = {};
+        }
+        if (!Array.isArray(contract.nafs[yearStr]) || contract.nafs[yearStr].length !== 12) {
+          contract.nafs[yearStr] = new Array(12).fill(false);
+        }
+        return contract.nafs[yearStr];
+      }
+
+      const todayNow = new Date();
+      const currentRealYearNum = todayNow.getFullYear();
+      const currentRealYear = String(currentRealYearNum);
+      const currentRealMonth = todayNow.getMonth();
+
+      const state = {
+        contracts: loadState(),
+        year: currentRealYear,
+        activeTab: 'active', // 'active' | 'archive'
+        search: '',
+        statusFilter: 'all',
+        archiveFilter: 'all',
+        sortBy: 'days_asc',
+        pendingDeleteId: null,
+        pendingRescindId: null
+      };
+
+      // Referências DOM
+      const yearSelect = document.getElementById('yearSelect');
+      const searchInput = document.getElementById('searchInput');
+      const statusFilter = document.getElementById('statusFilter');
+      const archiveFilter = document.getElementById('archiveFilter');
+      const sortSelect = document.getElementById('sortSelect');
+      const gridBody = document.getElementById('gridBody');
+      const gridFoot = document.getElementById('gridFoot');
+      const emptyState = document.getElementById('emptyState');
+      const emptyStateTitle = document.getElementById('emptyStateTitle');
+      const emptyStateDesc = document.getElementById('emptyStateDesc');
+      const visibleCountBadge = document.getElementById('visibleCountBadge');
+      const gridHeading = document.getElementById('gridHeading');
+
+      const tabActiveBtn = document.getElementById('tabActiveBtn');
+      const tabArchiveBtn = document.getElementById('tabArchiveBtn');
+      const activeTabCount = document.getElementById('activeTabCount');
+      const archiveTabCount = document.getElementById('archiveTabCount');
+      const archiveNotice = document.getElementById('archiveNotice');
+      const historyYearBanner = document.getElementById('historyYearBanner');
+      const historyYearText = document.getElementById('historyYearText');
+      const kpiExpiredCard = document.getElementById('kpiExpiredCard');
+      const kpiArchiveBreakdown = document.getElementById('kpiArchiveBreakdown');
+
+      const kpiTotal = document.getElementById('kpiTotal');
+      const kpiRenovacoes = document.getElementById('kpiRenovacoes');
+      const kpiExpiring = document.getElementById('kpiExpiring');
+      const kpiExpired = document.getElementById('kpiExpired');
+      const kpiNafLabel = document.getElementById('kpiNafLabel');
+      const kpiNafPercent = document.getElementById('kpiNafPercent');
+      const kpiNafCount = document.getElementById('kpiNafCount');
+      const kpiNafBar = document.getElementById('kpiNafBar');
+
+      const contractModal = document.getElementById('contractModal');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalYearLabel = document.getElementById('modalYearLabel');
+      const contractForm = document.getElementById('contractForm');
+      const contractIdInput = document.getElementById('contractId');
+      const fieldNome = document.getElementById('fieldNome');
+      const fieldNafGlobal = document.getElementById('fieldNafGlobal');
+      const fieldRenovacoes = document.getElementById('fieldRenovacoes');
+      const fieldDataInicio = document.getElementById('fieldDataInicio');
+      const fieldDataFim = document.getElementById('fieldDataFim');
+      const dateValidationMsg = document.getElementById('dateValidationMsg');
+      const fieldObs = document.getElementById('fieldObs');
+
+      const rescindModal = document.getElementById('rescindModal');
+      const rescindForm = document.getElementById('rescindForm');
+      const rescindModalText = document.getElementById('rescindModalText');
+      const fieldDataRescisao = document.getElementById('fieldDataRescisao');
+      const fieldMotivoRescisao = document.getElementById('fieldMotivoRescisao');
+
+      const deleteModal = document.getElementById('deleteModal');
+      const deleteModalText = document.getElementById('deleteModalText');
+      const toastEl = document.getElementById('toast');
+      const toastInner = document.getElementById('toastInner');
+
+      let toastTimer = null;
+      function showToast(message) {
+        toastInner.textContent = message;
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+        }, 2800);
+      }
+
+      function syncYearOptions() {
+        const yearSet = new Set([
+          currentRealYearNum - 2,
+          currentRealYearNum - 1,
+          currentRealYearNum,
+          currentRealYearNum + 1,
+          currentRealYearNum + 2
+        ]);
+        state.contracts.forEach((c) => {
+          if (c.nafs && typeof c.nafs === 'object') {
+            Object.keys(c.nafs).forEach((y) => {
+              const n = parseInt(y, 10);
+              if (!Number.isNaN(n)) yearSet.add(n);
+            });
+          }
+          if (c.nafGlobalPorAno && typeof c.nafGlobalPorAno === 'object') {
+            Object.keys(c.nafGlobalPorAno).forEach((y) => {
+              const n = parseInt(y, 10);
+              if (!Number.isNaN(n)) yearSet.add(n);
+            });
+          }
+        });
+
+        const sortedYears = Array.from(yearSet).sort((a, b) => a - b);
+        yearSelect.innerHTML = sortedYears
+          .map((y) => {
+            const label = y === currentRealYearNum ? `${y} (Atual)` : y < currentRealYearNum ? `${y} (Histórico)` : String(y);
+            return `<option value="${y}">${label}</option>`;
+          })
+          .join('');
+        yearSelect.value = state.year;
+      }
+
+      function setActiveTab(tab) {
+        state.activeTab = tab;
+        if (tab === 'archive') {
+          state.statusFilter = 'all';
+          statusFilter.value = 'all';
+          statusFilter.classList.add('hidden');
+          archiveFilter.classList.remove('hidden');
+          archiveNotice.classList.remove('hidden');
+          archiveNotice.classList.add('flex');
+          tabArchiveBtn.setAttribute('aria-selected', 'true');
+          tabActiveBtn.setAttribute('aria-selected', 'false');
+          tabArchiveBtn.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-white text-slate-900 shadow-sm transition';
+          tabActiveBtn.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+        } else {
+          statusFilter.classList.remove('hidden');
+          archiveFilter.classList.add('hidden');
+          archiveNotice.classList.add('hidden');
+          archiveNotice.classList.remove('flex');
+          tabActiveBtn.setAttribute('aria-selected', 'true');
+          tabArchiveBtn.setAttribute('aria-selected', 'false');
+          tabActiveBtn.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-white text-slate-900 shadow-sm transition';
+          tabArchiveBtn.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+        }
+        renderGrid();
+      }
+
+      function renderTableHeaderMonths() {
+        const headerTr = document.querySelector('thead tr');
+        const placeholder = document.getElementById('monthHeadRow');
+        if (placeholder) placeholder.remove();
+
+        headerTr.querySelectorAll('th[data-month-head]').forEach((el) => el.remove());
+
+        const totalTh = headerTr.children[headerTr.children.length - 2];
+        MONTHS.forEach((m, idx) => {
+          const th = document.createElement('th');
+          th.setAttribute('data-month-head', String(idx));
+          const isCurrent = state.year === currentRealYear && idx === currentRealMonth;
+          th.className = `py-2.5 px-1 text-center whitespace-nowrap ${
+            isCurrent ? 'bg-indigo-50/90 text-indigo-700 font-bold' : ''
+          }`;
+          th.innerHTML = isCurrent
+            ? `<span class="inline-flex items-center gap-1">${m}<span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span></span>`
+            : m;
+          headerTr.insertBefore(th, totalTh);
+        });
+      }
+
+      function getFilteredContracts() {
+        const q = state.search.trim().toLowerCase();
+        const showArchive = state.activeTab === 'archive';
+
+        const filtered = state.contracts.filter((c) => {
+          const archived = isArchived(c);
+          if (showArchive !== archived) return false;
+
+          const nafGlobalYear = getNafGlobalForYear(c, state.year);
+          const matchesQuery =
+            !q ||
+            c.nome.toLowerCase().includes(q) ||
+            nafGlobalYear.toLowerCase().includes(q) ||
+            (c.obs && c.obs.toLowerCase().includes(q)) ||
+            (c.motivoRescisao && c.motivoRescisao.toLowerCase().includes(q));
+          if (!matchesQuery) return false;
+
+          if (!showArchive) {
+            const days = getDaysRemaining(c.dataFim);
+            const checks = ensureYearChecks(c, state.year);
+            if (state.statusFilter === 'active') return days > 60;
+            if (state.statusFilter === 'warning') return days >= 0 && days <= 60;
+            if (state.statusFilter === 'pending_month') return !checks[currentRealMonth];
+          } else {
+            if (state.archiveFilter === 'finalized') return !c.rescindido;
+            if (state.archiveFilter === 'rescinded') return Boolean(c.rescindido);
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (state.sortBy === 'days_asc') {
+            return getDaysRemaining(a.dataFim) - getDaysRemaining(b.dataFim);
+          }
+          if (state.sortBy === 'name_asc') {
+            return a.nome.localeCompare(b.nome, 'pt-BR');
+          }
+          if (state.sortBy === 'naf_asc') {
+            return getNafGlobalForYear(a, state.year).localeCompare(
+              getNafGlobalForYear(b, state.year),
+              'pt-BR',
+              { numeric: true }
+            );
+          }
+          if (state.sortBy === 'renewals_desc') {
+            return (Number(b.renovacoes) || 0) - (Number(a.renovacoes) || 0);
+          }
+          return 0;
+        });
+
+        return filtered;
+      }
+
+      function renderKpis() {
+        const activeList = state.contracts.filter((c) => !isArchived(c));
+        const archivedList = state.contracts.filter((c) => isArchived(c));
+        const rescindedCount = archivedList.filter((c) => c.rescindido).length;
+        const finalizedCount = archivedList.length - rescindedCount;
+
+        let totalRenovacoes = 0;
+        let expiring = 0;
+        let emitted = 0;
+
+        activeList.forEach((c) => {
+          totalRenovacoes += Number(c.renovacoes) || 0;
+          const days = getDaysRemaining(c.dataFim);
+          if (days >= 0 && days <= 60) expiring += 1;
+        });
+
+        const scopeForNaf = state.activeTab === 'archive' ? archivedList : activeList;
+        const possible = scopeForNaf.length * 12;
+        scopeForNaf.forEach((c) => {
+          const checks = ensureYearChecks(c, state.year);
+          emitted += checks.filter(Boolean).length;
+        });
+
+        const pct = possible > 0 ? Math.round((emitted / possible) * 100) : 0;
+
+        kpiTotal.textContent = String(activeList.length);
+        kpiRenovacoes.textContent =
+          totalRenovacoes === 1 ? '1 renovação ativa' : `${totalRenovacoes} renovações ativas`;
+        kpiExpiring.textContent = String(expiring);
+        kpiExpired.textContent = String(archivedList.length);
+        kpiArchiveBreakdown.textContent = `${finalizedCount} finalizado(s) • ${rescindedCount} rescindido(s)`;
+
+        activeTabCount.textContent = String(activeList.length);
+        archiveTabCount.textContent = String(archivedList.length);
+
+        kpiNafLabel.textContent =
+          state.activeTab === 'archive'
+            ? `NAFs no Arquivo (${state.year})`
+            : `NAFs Emitidas (${state.year})`;
+        kpiNafCount.textContent = `${emitted} / ${possible}`;
+        kpiNafPercent.textContent = `${pct}%`;
+        kpiNafBar.style.width = `${pct}%`;
+
+        const selectedYearNum = parseInt(state.year, 10);
+        if (selectedYearNum < currentRealYearNum) {
+          historyYearText.textContent = `Histórico salvo de ${state.year} — alterações neste exercício ficam preservadas separadamente de ${currentRealYear}.`;
+          historyYearBanner.classList.remove('hidden');
+          historyYearBanner.classList.add('inline-flex');
+        } else {
+          historyYearBanner.classList.add('hidden');
+          historyYearBanner.classList.remove('inline-flex');
+        }
+      }
+
+      function renderGrid() {
+        syncYearOptions();
+        renderTableHeaderMonths();
+        renderKpis();
+
+        gridHeading.textContent =
+          state.activeTab === 'archive'
+            ? `Arquivo — Finalizados e Rescindidos (${state.year})`
+            : `Checkgrid de Emissão Mensal de NAF — Ativos (${state.year})`;
+
+        const list = getFilteredContracts();
+        visibleCountBadge.textContent = list.length === 1 ? '1 contrato' : `${list.length} contratos`;
+
+        if (list.length === 0) {
+          gridBody.innerHTML = '';
+          gridFoot.innerHTML = '';
+          if (state.activeTab === 'archive') {
+            emptyStateTitle.textContent = 'Nenhum contrato finalizado ou rescindido no arquivo.';
+            emptyStateDesc.textContent = 'Contratos finalizados pelo término da vigência ou rescindidos aparecem automaticamente aqui.';
+          } else {
+            emptyStateTitle.textContent = 'Nenhum contrato ativo encontrado com os filtros atuais.';
+            emptyStateDesc.textContent = 'Ajuste a busca ou cadastre um novo contrato para acompanhar a emissão mensal de NAF.';
+          }
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        const monthTotals = new Array(12).fill(0);
+        let grandTotalNafs = 0;
+
+        const rowsHtml = list
+          .map((c) => {
+            const statusInfo = formatContractStatus(c);
+            const checks = ensureYearChecks(c, state.year);
+            const rowCount = checks.filter(Boolean).length;
+            const nafGlobalDisplay = getNafGlobalForYear(c, state.year);
+            grandTotalNafs += rowCount;
+
+            const monthCells = checks
+              .map((checked, idx) => {
+                if (checked) monthTotals[idx] += 1;
+                const isCurrent = state.year === currentRealYear && idx === currentRealMonth;
+                return `
+                  <td class="py-2 px-1 text-center ${isCurrent ? 'bg-indigo-50/40' : ''}">
+                    <button
+                      type="button"
+                      data-action="toggle-naf"
+                      data-id="${escapeHtml(c.id)}"
+                      data-month="${idx}"
+                      role="checkbox"
+                      aria-checked="${checked ? 'true' : 'false'}"
+                      aria-label="${escapeHtml(c.nome)} — ${MONTHS[idx]} ${state.year}"
+                      title="${MONTHS[idx]}/${state.year}: ${checked ? 'NAF emitida (clique para desmarcar)' : 'Pendente (clique para marcar)'}"
+                      class="naf-check w-6 h-6 rounded-md border inline-flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-slate-900/20 ${
+                        checked
+                          ? 'bg-emerald-500 border-emerald-600 text-white shadow-sm hover:bg-emerald-600'
+                          : 'bg-white border-slate-300 text-transparent hover:border-slate-400 hover:bg-slate-50'
+                      }"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    </button>
+                  </td>
+                `;
+              })
+              .join('');
+
+            const renov = Number(c.renovacoes) || 0;
+            const subtitle = c.rescindido && c.motivoRescisao
+              ? `Rescisão: ${c.motivoRescisao}`
+              : c.obs;
+
+            const dateMetaLine = c.rescindido && c.dataRescisao
+              ? `Início: ${formatBrDate(c.dataInicio)} • Resc.: ${formatBrDate(c.dataRescisao)}`
+              : `${formatBrDate(c.dataInicio)} → ${formatBrDate(c.dataFim)}`;
+
+            const rescindOrReactivateBtn = c.rescindido
+              ? `
+                <button
+                  type="button"
+                  data-action="reactivate"
+                  data-id="${escapeHtml(c.id)}"
+                  aria-label="Reativar contrato rescindido"
+                  title="Desfazer rescisão / Reativar"
+                  class="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 transition"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                </button>
+              `
+              : !isArchived(c)
+                ? `
+                  <button
+                    type="button"
+                    data-action="rescind"
+                    data-id="${escapeHtml(c.id)}"
+                    aria-label="Rescindir contrato"
+                    title="Rescindir contrato"
+                    class="p-1.5 rounded-lg text-amber-600 hover:text-amber-800 hover:bg-amber-50 transition"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                    </svg>
+                  </button>
+                `
+                : '';
+
+            return `
+              <tr class="hover:bg-slate-50/80 transition-colors ${state.activeTab === 'archive' ? 'bg-slate-50/40' : ''}">
+                <td class="py-2.5 pl-3.5 pr-2 align-middle">
+                  <div class="font-semibold text-slate-900 leading-snug">${escapeHtml(c.nome)}</div>
+                  ${subtitle ? `<div class="text-xs text-slate-500 mt-0.5 truncate max-w-[200px]" title="${escapeHtml(subtitle)}">${escapeHtml(subtitle)}</div>` : ''}
+                </td>
+                <td class="py-2.5 px-2 align-middle whitespace-nowrap">
+                  <span class="inline-flex items-center px-2 py-1 rounded-md bg-slate-100 text-slate-800 font-mono text-xs font-semibold border border-slate-200/80">
+                    ${escapeHtml(nafGlobalDisplay)}
+                  </span>
+                </td>
+                <td class="py-2.5 px-2 align-middle whitespace-nowrap">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusInfo.badgeClass}">
+                    ${escapeHtml(statusInfo.label)}
+                  </span>
+                  <div class="text-[11px] text-slate-400 mt-1">${dateMetaLine}</div>
+                </td>
+                <td class="py-2.5 px-2 align-middle text-center whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1 bg-slate-100 rounded-lg p-0.5 border border-slate-200/80">
+                    <button
+                      type="button"
+                      data-action="dec-renewal"
+                      data-id="${escapeHtml(c.id)}"
+                      aria-label="Diminuir renovações"
+                      class="w-6 h-6 rounded-md text-slate-600 hover:bg-white hover:text-slate-900 font-bold text-xs flex items-center justify-center transition ${renov <= 0 ? 'opacity-40 cursor-not-allowed' : ''}"
+                      ${renov <= 0 ? 'disabled' : ''}
+                    >−</button>
+                    <span class="min-w-[2.2rem] text-center text-xs font-bold text-slate-800">${renov}x</span>
+                    <button
+                      type="button"
+                      data-action="inc-renewal"
+                      data-id="${escapeHtml(c.id)}"
+                      aria-label="Aumentar renovações"
+                      class="w-6 h-6 rounded-md text-slate-600 hover:bg-white hover:text-slate-900 font-bold text-xs flex items-center justify-center transition"
+                    >+</button>
+                  </div>
+                </td>
+                ${monthCells}
+                <td class="py-2.5 px-2 align-middle text-center whitespace-nowrap">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${
+                    rowCount === 12
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : rowCount > 0
+                        ? 'bg-slate-100 text-slate-700'
+                        : 'bg-slate-50 text-slate-400'
+                  }">
+                    ${rowCount}/12
+                  </span>
+                </td>
+                <td class="py-2.5 pl-1 pr-3 align-middle text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      data-action="edit"
+                      data-id="${escapeHtml(c.id)}"
+                      aria-label="Editar contrato"
+                      title="${state.activeTab === 'archive' ? 'Editar / Renovar contrato' : 'Editar contrato'}"
+                      class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
+                    ${rescindOrReactivateBtn}
+                    <button
+                      type="button"
+                      data-action="delete"
+                      data-id="${escapeHtml(c.id)}"
+                      aria-label="Remover contrato"
+                      title="Remover contrato"
+                      class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        gridBody.innerHTML = rowsHtml;
+
+        const footMonthCells = monthTotals
+          .map((count, idx) => {
+            const isCurrent = state.year === currentRealYear && idx === currentRealMonth;
+            return `<td class="py-2 px-1 text-center ${isCurrent ? 'bg-indigo-50/70 text-indigo-800' : ''}">${count}/${list.length}</td>`;
+          })
+          .join('');
+
+        gridFoot.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-2.5 pl-3.5 pr-2 text-slate-600">Totais emitidos por mês (${state.year})</td>
+            ${footMonthCells}
+            <td class="py-2.5 px-2 text-center text-slate-900">${grandTotalNafs}/${list.length * 12}</td>
+            <td class="py-2.5 pl-1 pr-3"></td>
+          </tr>
+        `;
+      }
+
+      // Modais
+      function openContractModal(contract = null) {
+        modalYearLabel.textContent = state.year;
+        dateValidationMsg.classList.add('hidden');
+        if (contract) {
+          modalTitle.textContent = isArchived(contract) ? 'Editar / Renovar Contrato' : 'Editar Contrato';
+          contractIdInput.value = contract.id;
+          fieldNome.value = contract.nome;
+          fieldNafGlobal.value = getNafGlobalForYear(contract, state.year);
+          fieldRenovacoes.value = String(Number(contract.renovacoes) || 0);
+          fieldDataInicio.value = contract.dataInicio || subtractOneYearIso(contract.dataFim);
+          fieldDataFim.value = contract.dataFim;
+          fieldObs.value = contract.obs || '';
+        } else {
+          modalTitle.textContent = 'Novo Contrato';
+          contractIdInput.value = '';
+          contractForm.reset();
+          fieldRenovacoes.value = '0';
+          const today = new Date();
+          const defaultEnd = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
+          fieldDataInicio.value = toIsoDate(today);
+          fieldDataFim.value = toIsoDate(defaultEnd);
+        }
+        contractModal.classList.remove('hidden');
+        contractModal.classList.add('flex');
+        fieldNome.focus();
+      }
+
+      function closeContractModal() {
+        contractModal.classList.add('hidden');
+        contractModal.classList.remove('flex');
+      }
+
+      function openRescindModal(contract) {
+        state.pendingRescindId = contract.id;
+        const nafNum = getNafGlobalForYear(contract, state.year);
+        rescindModalText.textContent = `Confirmar a rescisão do contrato "${contract.nome}" (NAF Global: ${nafNum})? Ele será movido para o Arquivo com o status Rescindido.`;
+        fieldDataRescisao.value = toIsoDate(new Date());
+        fieldMotivoRescisao.value = '';
+        rescindModal.classList.remove('hidden');
+        rescindModal.classList.add('flex');
+        fieldMotivoRescisao.focus();
+      }
+
+      function closeRescindModal() {
+        state.pendingRescindId = null;
+        rescindModal.classList.add('hidden');
+        rescindModal.classList.remove('flex');
+      }
+
+      function openDeleteModal(contract) {
+        state.pendingDeleteId = contract.id;
+        const nafNum = getNafGlobalForYear(contract, state.year);
+        deleteModalText.textContent = `Deseja remover "${contract.nome}" (NAF Global: ${nafNum})? Esta ação apagará o histórico de todos os anos deste contrato.`;
+        deleteModal.classList.remove('hidden');
+        deleteModal.classList.add('flex');
+      }
+
+      function closeDeleteModal() {
+        state.pendingDeleteId = null;
+        deleteModal.classList.add('hidden');
+        deleteModal.classList.remove('flex');
+      }
+
+      // Exportação CSV
+      function exportCsv() {
+        const headers = [
+          'Situacao',
+          'Nome',
+          `Numero NAF Global (${state.year})`,
+          'Inicio do Contrato',
+          'Fim do Contrato',
+          'Dias Restantes',
+          'Renovacoes',
+          ...MONTHS.map((m) => `${m}/${state.year}`),
+          'Total NAFs',
+          'Data Rescisao',
+          'Observacoes / Motivo Rescisao'
+        ];
+        const rows = state.contracts.map((c) => {
+          const days = getDaysRemaining(c.dataFim);
+          const checks = ensureYearChecks(c, state.year);
+          const total = checks.filter(Boolean).length;
+          const situacao = c.rescindido
+            ? 'ARQUIVO (RESCINDIDO)'
+            : days < 0
+              ? 'ARQUIVO (FINALIZADO)'
+              : 'ATIVO';
+          const obsCombined = c.rescindido && c.motivoRescisao
+            ? `Rescisao: ${c.motivoRescisao}${c.obs ? ' | ' + c.obs : ''}`
+            : c.obs || '';
+          return [
+            situacao,
+            c.nome,
+            getNafGlobalForYear(c, state.year),
+            formatBrDate(c.dataInicio),
+            formatBrDate(c.dataFim),
+            c.rescindido ? '—' : days,
+            Number(c.renovacoes) || 0,
+            ...checks.map((v) => (v ? 'SIM' : 'NAO')),
+            `${total}/12`,
+            c.rescindido && c.dataRescisao ? formatBrDate(c.dataRescisao) : '',
+            obsCombined
+          ];
+        });
+
+        const escapeCsvCell = (val) => {
+          const s = String(val ?? '');
+          return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+
+        const csvContent =
+          '\uFEFF' +
+          [headers, ...rows].map((row) => row.map(escapeCsvCell).join(';')).join('\r\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `checkgrid_licitacao_naf_${state.year}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`CSV de ${state.year} exportado com sucesso.`);
+      }
+
+      // Exportação JSON (todos os anos preservados)
+      function exportJson() {
+        const blob = new Blob([JSON.stringify(state.contracts, null, 2)], {
+          type: 'application/json;charset=utf-8;'
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup_checkgrid_naf_${toIsoDate(new Date())}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Backup JSON (todos os anos) exportado.');
+      }
+
+      // Eventos
+      yearSelect.addEventListener('change', (e) => {
+        state.year = e.target.value;
+        renderGrid();
+      });
+
+      tabActiveBtn.addEventListener('click', () => setActiveTab('active'));
+      tabArchiveBtn.addEventListener('click', () => setActiveTab('archive'));
+      kpiExpiredCard.addEventListener('click', () => setActiveTab('archive'));
+
+      searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderGrid();
+      });
+
+      statusFilter.addEventListener('change', (e) => {
+        state.statusFilter = e.target.value;
+        renderGrid();
+      });
+
+      archiveFilter.addEventListener('change', (e) => {
+        state.archiveFilter = e.target.value;
+        renderGrid();
+      });
+
+      sortSelect.addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        renderGrid();
+      });
+
+      document.getElementById('addContractBtn').addEventListener('click', () => openContractModal());
+      document.getElementById('closeModalBtn').addEventListener('click', closeContractModal);
+      document.getElementById('cancelModalBtn').addEventListener('click', closeContractModal);
+      document.getElementById('closeRescindBtn').addEventListener('click', closeRescindModal);
+      document.getElementById('cancelRescindBtn').addEventListener('click', closeRescindModal);
+      document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!Array.isArray(parsed)) throw new Error('Formato inválido');
+            const sanitized = parsed
+              .filter((item) => item && typeof item.nome === 'string' && (typeof item.nafGlobal === 'string' || typeof item.codigoMemory === 'string'))
+              .map(normalizeContract);
+            state.contracts = sanitized;
+            saveState();
+            renderGrid();
+            showToast(`${sanitized.length} contratos importados (histórico preservado).`);
+          } catch (err) {
+            showToast('Não foi possível importar o JSON. Verifique o arquivo.');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('resetSamplesBtn').addEventListener('click', () => {
+        state.contracts = createDefaultSamples();
+        saveState();
+        renderGrid();
+        showToast('Dados de exemplo restaurados (com histórico de anos anteriores).');
+      });
+
+      contractForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = contractIdInput.value.trim();
+        const nome = fieldNome.value.trim();
+        const nafGlobal = fieldNafGlobal.value.trim();
+        const dataInicio = fieldDataInicio.value;
+        const dataFim = fieldDataFim.value;
+        const renovacoes = Math.max(0, parseInt(fieldRenovacoes.value, 10) || 0);
+        const obs = fieldObs.value.trim();
+
+        if (!nome || !nafGlobal || !dataInicio || !dataFim) return;
+
+        if (dataFim < dataInicio) {
+          dateValidationMsg.classList.remove('hidden');
+          fieldDataFim.focus();
+          return;
+        }
+        dateValidationMsg.classList.add('hidden');
+
+        const willBeFinalized = getDaysRemaining(dataFim) < 0;
+
+        if (id) {
+          const existing = state.contracts.find((c) => c.id === id);
+          if (existing) {
+            const wasArchived = isArchived(existing);
+            existing.nome = nome;
+            existing.nafGlobal = nafGlobal;
+            if (!existing.nafGlobalPorAno || typeof existing.nafGlobalPorAno !== 'object') {
+              existing.nafGlobalPorAno = {};
+            }
+            existing.nafGlobalPorAno[state.year] = nafGlobal;
+            existing.dataInicio = dataInicio;
+            existing.dataFim = dataFim;
+            existing.renovacoes = renovacoes;
+            existing.obs = obs;
+
+            const nowArchived = isArchived(existing);
+            if (wasArchived && !nowArchived) {
+              showToast('Contrato reativado e movido para Ativos.');
+            } else if (!wasArchived && nowArchived) {
+              showToast('Contrato finalizado movido automaticamente para o Arquivo.');
+            } else {
+              showToast('Contrato atualizado.');
+            }
+          }
+        } else {
+          state.contracts.unshift({
+            id: `ctr-${Date.now()}`,
+            nome,
+            nafGlobal,
+            nafGlobalPorAno: { [state.year]: nafGlobal },
+            dataInicio,
+            dataFim,
+            renovacoes,
+            obs,
+            rescindido: false,
+            dataRescisao: '',
+            motivoRescisao: '',
+            nafs: { [state.year]: new Array(12).fill(false) }
+          });
+          showToast(
+            willBeFinalized
+              ? 'Contrato finalizado salvo diretamente no Arquivo.'
+              : 'Contrato adicionado à checkgrid.'
+          );
+        }
+
+        saveState();
+        closeContractModal();
+        renderGrid();
+      });
+
+      rescindForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!state.pendingRescindId) return;
+        const contract = state.contracts.find((c) => c.id === state.pendingRescindId);
+        if (contract) {
+          contract.rescindido = true;
+          contract.dataRescisao = fieldDataRescisao.value || toIsoDate(new Date());
+          contract.motivoRescisao = fieldMotivoRescisao.value.trim();
+          saveState();
+          renderGrid();
+          showToast(`Contrato "${contract.nome}" rescindido e movido para o Arquivo.`);
+        }
+        closeRescindModal();
+      });
+
+      document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+        if (!state.pendingDeleteId) return;
+        state.contracts = state.contracts.filter((c) => c.id !== state.pendingDeleteId);
+        saveState();
+        closeDeleteModal();
+        renderGrid();
+        showToast('Contrato removido.');
+      });
+
+      // Delegação de eventos na tabela
+      gridBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const contract = state.contracts.find((c) => c.id === id);
+        if (!contract) return;
+
+        if (action === 'toggle-naf') {
+          const monthIdx = Number(btn.dataset.month);
+          const checks = ensureYearChecks(contract, state.year);
+          checks[monthIdx] = !checks[monthIdx];
+          saveState();
+          renderGrid();
+        } else if (action === 'inc-renewal') {
+          contract.renovacoes = (Number(contract.renovacoes) || 0) + 1;
+          saveState();
+          renderGrid();
+        } else if (action === 'dec-renewal') {
+          contract.renovacoes = Math.max(0, (Number(contract.renovacoes) || 0) - 1);
+          saveState();
+          renderGrid();
+        } else if (action === 'edit') {
+          openContractModal(contract);
+        } else if (action === 'rescind') {
+          openRescindModal(contract);
+        } else if (action === 'reactivate') {
+          contract.rescindido = false;
+          contract.dataRescisao = '';
+          contract.motivoRescisao = '';
+          saveState();
+          renderGrid();
+          showToast(
+            isArchived(contract)
+              ? 'Rescisão desfeita (contrato permanece finalizado pela data de término).'
+              : 'Rescisão desfeita e contrato reativado.'
+          );
+        } else if (action === 'delete') {
+          openDeleteModal(contract);
+        }
+      });
+
+      // Fechar modais com Escape ou clique no backdrop
+      contractModal.addEventListener('click', (e) => {
+        if (e.target === contractModal) closeContractModal();
+      });
+      rescindModal.addEventListener('click', (e) => {
+        if (e.target === rescindModal) closeRescindModal();
+      });
+      deleteModal.addEventListener('click', (e) => {
+        if (e.target === deleteModal) closeDeleteModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeContractModal();
+          closeRescindModal();
+          closeDeleteModal();
+        }
+      });
+
+      // Inicialização
+      syncYearOptions();
+      renderGrid();
+    })();
+  </script>
+</body>
+</html>
